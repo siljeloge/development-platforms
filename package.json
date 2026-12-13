@@ -1,0 +1,33 @@
+{
+  "name": "development-platforms",
+  "version": "1.0.0",
+  "description": "REST API for an article-sharing platform built with Express.js, TypeScript and MySQL.",
+  "main": "dist/server.js",
+  "type": "module",
+  "scripts": {
+    "dev": "tsx watch src/server.ts",
+    "build": "tsc",
+    "start": "node dist/server.js",
+    "typecheck": "tsc --noEmit"
+  },
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/siljeloge/development-platforms.git"
+  },
+  "keywords": [],
+  "author": "",
+  "license": "ISC",
+  "bugs": {
+    "url": "https://github.com/siljeloge/development-platforms/issues"
+  },
+  "homepage": "https://github.com/siljeloge/development-platforms#readme",
+  "dependencies": {
+    "express": "^5.3.0"
+  },
+  "devDependencies": {
+    "@types/express": "^5.0.6",
+    "@types/node": "^22.20.8",
+    "tsx": "^4.23.16",
+    "typescript": "^7.0.2"
+  }
+}
