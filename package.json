@@ -22,7 +22,9 @@
   },
   "homepage": "https://github.com/siljeloge/development-platforms#readme",
   "dependencies": {
-    "express": "^5.3.0"
+    "dotenv": "^18.0.10",
+    "express": "^5.3.0",
+    "mysql2": "^3.27.0"
   },
   "devDependencies": {
     "@types/express": "^5.0.6",
