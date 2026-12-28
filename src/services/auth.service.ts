@@ -1,4 +1,5 @@
 import bcrypt from "bcrypt";
+import jwt from "jsonwebtoken";
 import pool from "../config/database.js";
 import type { ResultSetHeader, RowDataPacket } from "mysql2";
 
@@ -22,4 +23,19 @@ export async function registerUser(
   );
 
   return result.insertId;
+}
+
+export async function comparePassword(
+  password: string,
+  passwordHash: string,
+): Promise<boolean> {
+  return bcrypt.compare(password, passwordHash);
+}
+
+export function generateToken(userId: number): string {
+  const secret = process.env.JWT_SECRET;
+  if (!secret) {
+    throw new Error("JWT_SECRET is not configured");
+  }
+  return jwt.sign({ userId }, secret, { expiresIn: "1h", algorithm: "HS256" });
 }
