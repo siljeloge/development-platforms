@@ -1,21 +1,18 @@
-import type { Request, Response } from "express";
+import type { Request, Response, NextFunction } from "express";
 import { getArticles, createArticle } from "../services/articles.service.js";
 
 // Retrieve all articles
 export async function getArticlesController(
   req: Request,
   res: Response,
+  next: NextFunction,
 ): Promise<void> {
   try {
     const articles = await getArticles();
 
     res.status(200).json(articles);
   } catch (error) {
-    console.error("Failed to retrieve articles:", error);
-
-    res.status(500).json({
-      message: "Internal server error",
-    });
+    next(error);
   }
 }
 
@@ -23,6 +20,7 @@ export async function getArticlesController(
 export async function submitArticle(
   req: Request,
   res: Response,
+  next: NextFunction,
 ): Promise<void> {
   try {
     const { title, body, category } = req.body ?? {};
@@ -97,10 +95,6 @@ export async function submitArticle(
       },
     });
   } catch (error) {
-    console.error("Failed to create article:", error);
-
-    res.status(500).json({
-      message: "Internal server error",
-    });
+    next(error);
   }
 }

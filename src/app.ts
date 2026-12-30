@@ -1,6 +1,10 @@
 import express from "express";
 import authRoutes from "./routes/auth.routes.js";
 import articlesRoutes from "./routes/articles.routes.js";
+import {
+  notFoundHandler,
+  errorHandler,
+} from "./middleware/error.middleware.js";
 
 const app = express();
 
@@ -16,5 +20,11 @@ app.get("/", (req, res) => {
     message: "Welcome to the Articles API",
   });
 });
+
+//Handle unknown endpoints
+app.use(notFoundHandler);
+
+//Handle errors
+app.use(errorHandler);
 
 export default app;

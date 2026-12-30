@@ -1,4 +1,4 @@
-import type { Request, Response } from "express";
+import type { Request, Response, NextFunction } from "express";
 import {
   findUserByEmail,
   registerUser,
@@ -7,7 +7,11 @@ import {
 } from "../services/auth.service.js";
 
 // Register a new user
-export async function register(req: Request, res: Response): Promise<void> {
+export async function register(
+  req: Request,
+  res: Response,
+  next: NextFunction,
+): Promise<void> {
   try {
     const { email, password } = req.body ?? {};
 
@@ -74,16 +78,16 @@ export async function register(req: Request, res: Response): Promise<void> {
       return;
     }
 
-    console.error("Registration failed:", error);
-
-    res.status(500).json({
-      message: "Internal server error",
-    });
+    next(error);
   }
 }
 
 // Login an existing user
-export async function login(req: Request, res: Response): Promise<void> {
+export async function login(
+  req: Request,
+  res: Response,
+  next: NextFunction,
+): Promise<void> {
   try {
     const { email, password } = req.body ?? {};
 
@@ -137,10 +141,6 @@ export async function login(req: Request, res: Response): Promise<void> {
       },
     });
   } catch (error) {
-    console.error("Login failed:", error);
-
-    res.status(500).json({
-      message: "Internal server error",
-    });
+    next(error);
   }
 }
