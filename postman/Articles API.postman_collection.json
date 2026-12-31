@@ -1,0 +1,947 @@
+{
+  "info": {
+    "_postman_id": "839af1f7-e94e-421a-861b-2f1b3c82c3e4",
+    "name": "Articles API",
+    "schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json",
+    "_exporter_id": "42562324"
+  },
+  "item": [
+    {
+      "name": "Authentication",
+      "item": [
+        {
+          "name": "Register user",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "exec": [
+                  "pm.test(\"Status code is 201\", function () {",
+                  "    pm.response.to.have.status(201);",
+                  "});",
+                  "",
+                  "pm.test(\"Registration is successful\", function () {",
+                  "    const response = pm.response.json();",
+                  "",
+                  "pm.expect(response.message).to.eql(",
+                  "    \"User registered successfully\"",
+                  ");",
+                  "});",
+                  "",
+                  "pm.test(\"Response contains user details\", function() {",
+                  "    const response = pm.response.json();",
+                  "",
+                  "pm.expect(response.user.id).to.be.a(\"number\");",
+                  "  pm.expect(response.user.email).to.be.a(\"string\");",
+                  "});",
+                  "",
+                  "pm.test(\"Password hash is not exposed\", function () {",
+                  "  const response = pm.response.json();",
+                  "",
+                  "  pm.expect(response.user).to.not.have.property(\"password_hash\");",
+                  "  pm.expect(response.user).to.not.have.property(\"password\");",
+                  "});",
+                  "",
+                  "pm.collectionVariables.set(\"testEmail\", \"\");",
+                  "",
+                  "if (pm.response.code === 201) {",
+                  "  const response = pm.response.json();",
+                  "",
+                  "  pm.collectionVariables.set(\"testEmail\", response.user.email);",
+                  "}"
+                ],
+                "type": "text/javascript",
+                "packages": {}
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n    \"email\": \"postman{{$timestamp}}@example.com\",\n    \"password\": \"TestPassword123\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            },
+            "url": {
+              "raw": "{{baseUrl}}/auth/register",
+              "host": ["{{baseUrl}}"],
+              "path": ["auth", "register"]
+            }
+          },
+          "response": []
+        },
+        {
+          "name": "Login user",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "exec": [
+                  "pm.test(\"Status code is 200\", function () {",
+                  "  pm.response.to.have.status(200);",
+                  "});",
+                  "",
+                  "pm.test(\"Login is successful\", function () {",
+                  "  const response = pm.response.json();",
+                  "",
+                  "  pm.expect(response.message).to.eql(\"Login successful\");",
+                  "});",
+                  "",
+                  "pm.test(\"Response contains a JWT\", function () {",
+                  "  const response = pm.response.json();",
+                  "",
+                  "  pm.expect(response.token).to.be.a(\"string\");",
+                  "  pm.expect(response.token.split(\".\")).to.have.lengthOf(3);",
+                  "});",
+                  "",
+                  "pm.test(\"Response contains user details\", function () {",
+                  "  const response = pm.response.json();",
+                  "",
+                  "  pm.expect(response.user.id).to.be.a(\"number\");",
+                  "  pm.expect(response.user.email).to.eql(",
+                  "  pm.collectionVariables.get(\"testEmail\")",
+                  ");",
+                  "});",
+                  "",
+                  "pm.test(\"Password hash is not exposed\", function () {",
+                  "  const response = pm.response.json();",
+                  "",
+                  "  pm.expect(response.user).to.not.have.property(\"password_hash\");",
+                  "  pm.expect(response.user).to.not.have.property(\"password\");",
+                  "});",
+                  "",
+                  "pm.collectionVariables.set(\"token\", \"\");",
+                  "pm.collectionVariables.set(\"userId\", \"\");",
+                  "",
+                  "if (pm.response.code === 200) {",
+                  "  const response = pm.response.json();",
+                  "",
+                  "  if (typeof response.token === \"string\") {",
+                  "    pm.collectionVariables.set(\"token\", response.token);",
+                  "    pm.collectionVariables.set(\"userId\", response.user.id);",
+                  "  }",
+                  "}"
+                ],
+                "type": "text/javascript",
+                "packages": {}
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"email\": \"{{testEmail}}\",\n  \"password\": \"TestPassword123\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            },
+            "url": {
+              "raw": "{{baseUrl}}/auth/login",
+              "host": ["{{baseUrl}}"],
+              "path": ["auth", "login"]
+            }
+          },
+          "response": []
+        }
+      ]
+    },
+    {
+      "name": "Articles",
+      "item": [
+        {
+          "name": "Get all articles",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "exec": [
+                  "pm.test(\"Status code is 200\", function () {",
+                  "  pm.response.to.have.status(200);",
+                  "});",
+                  "",
+                  "pm.test(\"Response is a JSON array\", function () {",
+                  "  const response = pm.response.json();",
+                  "",
+                  "  pm.expect(response).to.be.an(\"array\");",
+                  "});",
+                  "",
+                  "pm.test(\"Articles contain the required fields\", function () {",
+                  "  const articles = pm.response.json();",
+                  "",
+                  "  articles.forEach(function (article) {",
+                  "    pm.expect(article).to.have.all.keys(",
+                  "      \"id\",",
+                  "      \"title\",",
+                  "      \"body\",",
+                  "      \"category\",",
+                  "      \"submitted_by\",",
+                  "      \"created_at\"",
+                  "    );",
+                  "  });",
+                  "});",
+                  "",
+                  "pm.test(\"Article fields have the correct data types\", function () {",
+                  "  const articles = pm.response.json();",
+                  "",
+                  "  articles.forEach(function (article) {",
+                  "    pm.expect(article.id).to.be.a(\"number\");",
+                  "    pm.expect(article.title).to.be.a(\"string\");",
+                  "    pm.expect(article.body).to.be.a(\"string\");",
+                  "    pm.expect(article.category).to.be.a(\"string\");",
+                  "    pm.expect(article.submitted_by).to.be.a(\"number\");",
+                  "    pm.expect(article.created_at).to.be.a(\"string\");",
+                  "  });",
+                  "});"
+                ],
+                "type": "text/javascript",
+                "packages": {}
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/articles",
+              "host": ["{{baseUrl}}"],
+              "path": ["articles"]
+            }
+          },
+          "response": []
+        },
+        {
+          "name": "Create article",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "exec": [
+                  "pm.test(\"Status code is 201\", function () {",
+                  "  pm.response.to.have.status(201);",
+                  "});",
+                  "",
+                  "pm.test(\"Article creation is successful\", function () {",
+                  "  const response = pm.response.json();",
+                  "",
+                  "  pm.expect(response.message).to.eql(",
+                  "    \"Article created successfully\"",
+                  "  );",
+                  "});",
+                  "",
+                  "pm.test(\"Response contains article details\", function () {",
+                  "  const response = pm.response.json();",
+                  "",
+                  "  pm.expect(response.article.id).to.be.a(\"number\");",
+                  "  pm.expect(response.article.submitted_by).to.be.a(\"number\");",
+                  "});",
+                  "",
+                  "pm.test(\"Article matches submitted data\", function () {",
+                  "  const response = pm.response.json();",
+                  "  const requestBody = JSON.parse(pm.request.body.raw);",
+                  "",
+                  "  pm.expect(response.article.title).to.eql(requestBody.title);",
+                  "  pm.expect(response.article.body).to.eql(requestBody.body);",
+                  "  pm.expect(response.article.category).to.eql(requestBody.category);",
+                  "});",
+                  "",
+                  "pm.test(\"Article belongs to the authenticated user\", function () {",
+                  "  const response = pm.response.json();",
+                  "",
+                  "  const userId = Number(",
+                  "    pm.collectionVariables.get(\"userId\")",
+                  "  );",
+                  "",
+                  "  pm.expect(response.article.submitted_by).to.eql(userId);",
+                  "});"
+                ],
+                "type": "text/javascript",
+                "packages": {}
+              }
+            }
+          ],
+          "request": {
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{token}}",
+                  "type": "string"
+                }
+              ]
+            },
+            "method": "POST",
+            "header": [],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n    \"title\": \"Postman test article\",\n    \"body\": \"This article was created for an automated API testing.\",\n    \"category\": \"Technology\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            },
+            "url": {
+              "raw": "{{baseUrl}}/articles",
+              "host": ["{{baseUrl}}"],
+              "path": ["articles"]
+            }
+          },
+          "response": []
+        }
+      ]
+    },
+    {
+      "name": "Error handling",
+      "item": [
+        {
+          "name": "Login - Incorrect password",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "exec": [
+                  "pm.test(\"Status code is 401\", function () {",
+                  "  pm.response.to.have.status(401);",
+                  "});",
+                  "",
+                  "pm.test(\"Correct error message is returned\", function () {",
+                  "  const response = pm.response.json();",
+                  "",
+                  "  pm.expect(response.message).to.eql(",
+                  "    \"Invalid email or password\"",
+                  "  );",
+                  "});",
+                  "",
+                  "pm.test(\"JWT is not returned\", function () {",
+                  "  const response = pm.response.json();",
+                  "",
+                  "  pm.expect(response).to.not.have.property(\"token\");",
+                  "});"
+                ],
+                "type": "text/javascript",
+                "packages": {}
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n    \"email\": \"{{testEmail}}\",\n    \"password\": \"WrongPassword123\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            },
+            "url": {
+              "raw": "{{baseUrl}}/auth/login",
+              "host": ["{{baseUrl}}"],
+              "path": ["auth", "login"]
+            }
+          },
+          "response": []
+        },
+        {
+          "name": "Register - Duplicate email",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "exec": [
+                  "pm.test(\"Status code is 409\", function () {",
+                  "    pm.response.to.have.status(409);",
+                  "});",
+                  "",
+                  "pm.test(\"Correct error message is returned\", function () {",
+                  "    const response = pm.response.json();",
+                  "",
+                  "    pm.expect(response.message).to.eql(",
+                  "        \"Email is already registered\"",
+                  "    );",
+                  "});"
+                ],
+                "type": "text/javascript",
+                "packages": {}
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n    \"email\": \"{{testEmail}}\",\n    \"password\": \"TestPassword123\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            },
+            "url": {
+              "raw": "{{baseUrl}}/auth/register",
+              "host": ["{{baseUrl}}"],
+              "path": ["auth", "register"]
+            }
+          },
+          "response": []
+        },
+        {
+          "name": "Create article - Missing token",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "exec": [
+                  "pm.test(\"Status code is 401\", function () {",
+                  "  pm.response.to.have.status(401);",
+                  "});",
+                  "",
+                  "pm.test(\"Correct error message is returned\", function () {",
+                  "  const response = pm.response.json();",
+                  "",
+                  "  pm.expect(response.message).to.eql(",
+                  "    \"Authorization header missing\"",
+                  "  );",
+                  "});",
+                  "",
+                  "pm.test(\"Article is not returned\", function () {",
+                  "  const response = pm.response.json();",
+                  "",
+                  "  pm.expect(response).to.not.have.property(\"article\");",
+                  "});"
+                ],
+                "type": "text/javascript",
+                "packages": {}
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n    \"title\": \"Unauthorised article\",\n    \"body\": \"This article should not be created.\",\n    \"category\": \"Technology\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            },
+            "url": {
+              "raw": "{{baseUrl}}/articles",
+              "host": ["{{baseUrl}}"],
+              "path": ["articles"]
+            }
+          },
+          "response": []
+        },
+        {
+          "name": "Create article - Invalid token",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "exec": [
+                  "pm.test(\"Status code is 401\", function () {",
+                  "  pm.response.to.have.status(401);",
+                  "});",
+                  "",
+                  "pm.test(\"Invalid token is rejected\", function () {",
+                  "  const response = pm.response.json();",
+                  "",
+                  "  pm.expect(response.message).to.eql(",
+                  "    \"Invalid or expired token\"",
+                  "  );",
+                  "});",
+                  "",
+                  "pm.test(\"Article is not returned\", function () {",
+                  "  const response = pm.response.json();",
+                  "",
+                  "  pm.expect(response).to.not.have.property(\"article\");",
+                  "});"
+                ],
+                "type": "text/javascript",
+                "packages": {}
+              }
+            }
+          ],
+          "request": {
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "invalid-token-123",
+                  "type": "string"
+                }
+              ]
+            },
+            "method": "POST",
+            "header": [],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"title\": \"Invalid token article\",\n  \"body\": \"This article should not be created.\",\n  \"category\": \"Technology\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            },
+            "url": {
+              "raw": "{{baseUrl}}/articles",
+              "host": ["{{baseUrl}}"],
+              "path": ["articles"]
+            }
+          },
+          "response": []
+        },
+        {
+          "name": "Register - Invalid email",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "exec": [
+                  "pm.test(\"Status code is 400\", function () {",
+                  "  pm.response.to.have.status(400);",
+                  "});",
+                  "",
+                  "pm.test(\"Invalid email is rejected\", function () {",
+                  "  const response = pm.response.json();",
+                  "",
+                  "  pm.expect(response.message).to.eql(",
+                  "    \"Please provide a valid email address\"",
+                  "  );",
+                  "});"
+                ],
+                "type": "text/javascript",
+                "packages": {}
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"email\": \"invalid-email\",\n  \"password\": \"TestPassword123\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            },
+            "url": {
+              "raw": "{{baseUrl}}/auth/register",
+              "host": ["{{baseUrl}}"],
+              "path": ["auth", "register"]
+            }
+          },
+          "response": []
+        },
+        {
+          "name": "Register - Short password",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "exec": [
+                  "pm.test(\"Status code is 400\", function () {",
+                  "  pm.response.to.have.status(400);",
+                  "});",
+                  "",
+                  "pm.test(\"Short password is rejected\", function () {",
+                  "  const response = pm.response.json();",
+                  "",
+                  "  pm.expect(response.message).to.eql(",
+                  "    \"Password must be at least 8 characters and no more than 72 bytes\"",
+                  "  );",
+                  "});"
+                ],
+                "type": "text/javascript",
+                "packages": {}
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"email\": \"shortpassword@example.com\",\n  \"password\": \"123\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            },
+            "url": {
+              "raw": "{{baseUrl}}/auth/register",
+              "host": ["{{baseUrl}}"],
+              "path": ["auth", "register"]
+            }
+          },
+          "response": []
+        },
+        {
+          "name": "Create article - Missing field",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "exec": [
+                  "pm.test(\"Status code is 400\", function () {",
+                  "  pm.response.to.have.status(400);",
+                  "});",
+                  "",
+                  "pm.test(\"Missing required field is rejected\", function () {",
+                  "  const response = pm.response.json();",
+                  "",
+                  "  pm.expect(response.message).to.eql(",
+                  "    \"Missing required fields\"",
+                  "  );",
+                  "});"
+                ],
+                "type": "text/javascript",
+                "packages": {}
+              }
+            }
+          ],
+          "request": {
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{token}}",
+                  "type": "string"
+                }
+              ]
+            },
+            "method": "POST",
+            "header": [],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n    \"title\": \"Missing category test\",\n    \"body\": \"This article should not be created.\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            },
+            "url": {
+              "raw": "{{baseUrl}}/articles",
+              "host": ["{{baseUrl}}"],
+              "path": ["articles"]
+            }
+          },
+          "response": []
+        },
+        {
+          "name": "Create article - Empty field",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "exec": [
+                  "pm.test(\"Status code is 400\", function () {",
+                  "  pm.response.to.have.status(400);",
+                  "});",
+                  "",
+                  "pm.test(\"Whitespace-only field is rejected\", function () {",
+                  "  const response = pm.response.json();",
+                  "",
+                  "  pm.expect(response.message).to.eql(",
+                  "    \"Fields cannot be empty\"",
+                  "  );",
+                  "});"
+                ],
+                "type": "text/javascript",
+                "packages": {}
+              }
+            }
+          ],
+          "request": {
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{token}}",
+                  "type": "string"
+                }
+              ]
+            },
+            "method": "POST",
+            "header": [],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"title\": \"   \",\n  \"body\": \"This article should not be created.\",\n  \"category\": \"Technology\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            },
+            "url": {
+              "raw": "{{baseUrl}}/articles",
+              "host": ["{{baseUrl}}"],
+              "path": ["articles"]
+            }
+          },
+          "response": []
+        },
+        {
+          "name": "Unknown endpoint",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "exec": [
+                  "pm.test(\"Status code is 404\", function () {",
+                  "  pm.response.to.have.status(404);",
+                  "});",
+                  "",
+                  "pm.test(\"Correct error message is returned\", function () {",
+                  "  const response = pm.response.json();",
+                  "",
+                  "  pm.expect(response.message).to.eql(",
+                  "    \"Endpoint not found\"",
+                  "  );",
+                  "});"
+                ],
+                "type": "text/javascript",
+                "packages": {}
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/unknown",
+              "host": ["{{baseUrl}}"],
+              "path": ["unknown"]
+            }
+          },
+          "response": []
+        },
+        {
+          "name": "Register - Malformed JSON",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "exec": [
+                  "pm.test(\"Status code is 400\", function () {",
+                  "  pm.response.to.have.status(400);",
+                  "});",
+                  "",
+                  "pm.test(\"Malformed JSON is handled correctly\", function () {",
+                  "  const response = pm.response.json();",
+                  "",
+                  "  pm.expect(response.message).to.eql(",
+                  "    \"Invalid JSON in request body\"",
+                  "  );",
+                  "});"
+                ],
+                "type": "text/javascript",
+                "packages": {}
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"email\": \"test@example.com\",\n  \"password\": \"TestPassword123\",\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            },
+            "url": {
+              "raw": "{{baseUrl}}/auth/register",
+              "host": ["{{baseUrl}}"],
+              "path": ["auth", "register"]
+            }
+          },
+          "response": []
+        },
+        {
+          "name": "Create article - Oversized request",
+          "event": [
+            {
+              "listen": "prerequest",
+              "script": {
+                "exec": [
+                  "pm.variables.set(\"oversizedBody\", \"a\".repeat(110000));"
+                ],
+                "type": "text/javascript",
+                "packages": {}
+              }
+            },
+            {
+              "listen": "test",
+              "script": {
+                "exec": [
+                  "pm.test(\"Status code is 413\", function () {",
+                  "  pm.response.to.have.status(413);",
+                  "});",
+                  "",
+                  "pm.test(\"Oversized request is rejected\", function () {",
+                  "  const response = pm.response.json();",
+                  "",
+                  "  pm.expect(response.message).to.eql(",
+                  "    \"Request body is too large\"",
+                  "  );",
+                  "});"
+                ],
+                "type": "text/javascript",
+                "packages": {}
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"title\": \"Oversized request test\",\n  \"body\": \"{{oversizedBody}}\",\n  \"category\": \"Technology\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            },
+            "url": {
+              "raw": "{{baseUrl}}/articles",
+              "host": ["{{baseUrl}}"],
+              "path": ["articles"]
+            }
+          },
+          "response": []
+        },
+        {
+          "name": "Create article - Expired token",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "exec": [
+                  "pm.test(\"Status code is 401\", function () {",
+                  "  pm.response.to.have.status(401);",
+                  "});",
+                  "",
+                  "pm.test(\"Expired token is rejected\", function () {",
+                  "  const response = pm.response.json();",
+                  "",
+                  "  pm.expect(response.message).to.eql(",
+                  "    \"Invalid or expired token\"",
+                  "  );",
+                  "});",
+                  "",
+                  "pm.test(\"Article is not returned\", function () {",
+                  "  const response = pm.response.json();",
+                  "",
+                  "  pm.expect(response).to.not.have.property(\"article\");",
+                  "});"
+                ],
+                "type": "text/javascript",
+                "packages": {}
+              }
+            }
+          ],
+          "request": {
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{expiredToken}}",
+                  "type": "string"
+                }
+              ]
+            },
+            "method": "POST",
+            "header": [],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"title\": \"Expired token test\",\n  \"body\": \"This article should not be created.\",\n  \"category\": \"Technology\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            },
+            "url": {
+              "raw": "{{baseUrl}}/articles",
+              "host": ["{{baseUrl}}"],
+              "path": ["articles"]
+            }
+          },
+          "response": []
+        }
+      ]
+    }
+  ],
+  "event": [
+    {
+      "listen": "prerequest",
+      "script": {
+        "type": "text/javascript",
+        "packages": {},
+        "exec": [""]
+      }
+    },
+    {
+      "listen": "test",
+      "script": {
+        "type": "text/javascript",
+        "packages": {},
+        "exec": [""]
+      }
+    }
+  ],
+  "variable": [
+    {
+      "key": "baseUrl",
+      "value": "http://localhost:3000",
+      "type": "string"
+    },
+    {
+      "key": "token",
+      "value": "",
+      "type": "string"
+    },
+    {
+      "key": "testEmail",
+      "value": "",
+      "type": "string"
+    },
+    {
+      "key": "userId",
+      "value": "",
+      "type": "string"
+    },
+    {
+      "key": "expiredToken",
+      "value": "",
+      "type": "string"
+    }
+  ]
+}
